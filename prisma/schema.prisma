@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,4 +5,191 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SHOOTER
+}
+
+enum CompetitionStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  OWING
+  WAIVED
+}
+
+enum ScoreSource {
+  SCOREKEEPER
+  ADMIN_OVERRIDE
+}
+
+model Club {
+  id           String        @id @default(cuid())
+  name         String
+  region       String?
+  createdAt    DateTime      @default(now())
+  users        User[]
+  competitions Competition[]
+}
+
+model User {
+  id             String           @id @default(cuid())
+  clubId         String?
+  club           Club?            @relation(fields: [clubId], references: [id])
+  name           String
+  email          String           @unique
+  passwordHash   String
+  role           Role             @default(SHOOTER)
+  createdAt      DateTime         @default(now())
+  registrations  Registration[]
+  scoreEntries   ScoreEntry[]     @relation("EnteredByUser")
+
+  @@index([clubId])
+}
+
+model Discipline {
+  id                 String              @id @default(cuid())
+  name               String              @unique
+  code               String              @unique
+  description        String?
+  competitionFormats CompetitionFormat[]
+  competitions       Competition[]
+}
+
+model CompetitionFormat {
+  id                     String        @id @default(cuid())
+  disciplineId           String
+  discipline             Discipline    @relation(fields: [disciplineId], references: [id])
+  name                   String
+  totalTargets           Int
+  standCount             Int
+  defaultTargetsPerStand Int
+  formatStands           FormatStand[]
+  competitions           Competition[]
+
+  @@index([disciplineId])
+}
+
+model FormatStand {
+  id                  String            @id @default(cuid())
+  competitionFormatId String
+  competitionFormat   CompetitionFormat @relation(fields: [competitionFormatId], references: [id])
+  standNumber         Int
+  targetCount         Int
+
+  @@unique([competitionFormatId, standNumber])
+}
+
+model Competition {
+  id                       String             @id @default(cuid())
+  clubId                   String
+  club                     Club               @relation(fields: [clubId], references: [id])
+  name                     String
+  disciplineId             String
+  discipline               Discipline         @relation(fields: [disciplineId], references: [id])
+  competitionFormatId      String
+  competitionFormat        CompetitionFormat  @relation(fields: [competitionFormatId], references: [id])
+  date                     DateTime
+  location                 String?
+  status                   CompetitionStatus  @default(DRAFT)
+  entryFeeCents            Int                @default(0)
+  currency                 String             @default("USD")
+  teamScoringEnabled       Boolean            @default(false)
+  teamMinCountingScores    Int?
+  createdAt                DateTime           @default(now())
+  categories               Category[]
+  stands                   Stand[]
+  registrations            Registration[]
+  teams                    Team[]
+
+  @@index([clubId])
+}
+
+model Category {
+  id            String         @id @default(cuid())
+  competitionId String
+  competition   Competition    @relation(fields: [competitionId], references: [id])
+  name          String
+  sortOrder     Int            @default(0)
+  registrations Registration[]
+
+  @@index([competitionId])
+}
+
+model Stand {
+  id            String       @id @default(cuid())
+  competitionId String
+  competition   Competition  @relation(fields: [competitionId], references: [id])
+  standNumber   Int
+  targetCount   Int
+  name          String?
+  scoreEntries  ScoreEntry[]
+
+  @@unique([competitionId, standNumber])
+}
+
+model Registration {
+  id              String          @id @default(cuid())
+  competitionId   String
+  competition     Competition     @relation(fields: [competitionId], references: [id])
+  userId          String
+  user            User            @relation(fields: [userId], references: [id])
+  categoryId      String?
+  category        Category?       @relation(fields: [categoryId], references: [id])
+  paymentStatus   PaymentStatus   @default(UNPAID)
+  paymentNote     String?
+  registeredAt    DateTime        @default(now())
+  scoreEntries    ScoreEntry[]
+  teamMemberships TeamMembership[]
+
+  @@unique([competitionId, userId])
+  @@index([competitionId, categoryId])
+}
+
+model Team {
+  id                  String           @id @default(cuid())
+  competitionId       String
+  competition         Competition      @relation(fields: [competitionId], references: [id])
+  name                String
+  minCountingScores   Int?
+  memberships         TeamMembership[]
+
+  @@index([competitionId])
+}
+
+model TeamMembership {
+  id             String       @id @default(cuid())
+  teamId         String
+  team           Team         @relation(fields: [teamId], references: [id])
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id])
+
+  @@unique([teamId, registrationId])
+}
+
+model ScoreEntry {
+  id             String       @id @default(cuid())
+  competitionId  String
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id])
+  standId        String
+  stand          Stand        @relation(fields: [standId], references: [id])
+  hits           Int
+  targetCount    Int
+  enteredByUserId String
+  enteredByUser   User        @relation("EnteredByUser", fields: [enteredByUserId], references: [id])
+  enteredAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  source         ScoreSource  @default(ADMIN_OVERRIDE)
+
+  @@unique([registrationId, standId])
+  @@index([competitionId, updatedAt])
 }
