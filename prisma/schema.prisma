@@ -109,6 +109,7 @@ model Competition {
   stands                   Stand[]
   registrations            Registration[]
   teams                    Team[]
+  scoreEntries             ScoreEntry[]
 
   @@index([clubId])
 }
@@ -178,6 +179,7 @@ model TeamMembership {
 model ScoreEntry {
   id             String       @id @default(cuid())
   competitionId  String
+  competition    Competition  @relation(fields: [competitionId], references: [id])
   registrationId String
   registration   Registration @relation(fields: [registrationId], references: [id])
   standId        String

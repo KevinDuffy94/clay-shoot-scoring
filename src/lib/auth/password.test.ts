@@ -19,4 +19,9 @@ describe('password hashing', () => {
     const isValid = await verifyPassword('wrong-password', hash);
     expect(isValid).toBe(false);
   });
+
+  it('rejects when no hash is provided (timing-safe fallback for unknown users)', async () => {
+    const isValid = await verifyPassword('any-password', undefined);
+    expect(isValid).toBe(false);
+  });
 });

@@ -1,4 +1,6 @@
-export type Role = 'ADMIN' | 'SHOOTER';
+import type { Role } from '@prisma/client';
+
+export type { Role };
 
 export type SessionUser = {
   id: string;

@@ -24,13 +24,12 @@ export const authOptions: AuthOptions = {
           where: { email: credentials.email },
         });
 
-        if (!user) {
-          return null;
-        }
+        // Always run the bcrypt comparison, even when no user is found, so
+        // that response timing does not reveal whether an email is registered
+        // (verifyPassword falls back to a dummy hash when passwordHash is undefined).
+        const isValid = await verifyPassword(credentials.password, user?.passwordHash);
 
-        const isValid = await verifyPassword(credentials.password, user.passwordHash);
-
-        if (!isValid) {
+        if (!user || !isValid) {
           return null;
         }
 
