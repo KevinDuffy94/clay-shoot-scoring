@@ -18,3 +18,13 @@ clay-shoot-scoring/
 ## Next Steps
 
 The project setup is in progress. Check the copilot-instructions.md file for the development checklist.
+
+## Development
+
+```bash
+npm install
+npm run dev
+npm run lint
+npm run typecheck
+npm test
+```
